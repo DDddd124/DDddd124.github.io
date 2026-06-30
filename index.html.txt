@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI 智能体</title>
+    
+    <!-- 手机桌面图标配置 -->
+    <link rel="icon" type="image/png" sizes="192x192" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232b6b9e'/><text x='50' y='68' text-anchor='middle' font-size='60' fill='white'>🤖</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232b6b9e'/><text x='50' y='68' text-anchor='middle' font-size='60' fill='white'>🤖</text></svg>">
+    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232b6b9e'/><text x='50' y='68' text-anchor='middle' font-size='60' fill='white'>🤖</text></svg>">
+    
+    <!-- PWA 支持 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AI智能体">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2b6b9e">
+    <meta name="application-name" content="AI智能体">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f0f0f0;
+            padding: 8px;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 780px;
+            max-height: 98vh;
+            background-color: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(0,0,0,0.02);
+        }
+
+        /* 暗色模式 */
+        .app-container.dark {
+            background-color: #1e1e1e;
+            color: #e8e8e8;
+            border-color: #2c2c2c;
+        }
+        .app-container.dark .chat-header {
+            background-color: #2a2a2a;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        .app-container.dark .message-area {
+            background-color: #1a1a1a;
+        }
+        .app-container.dark .input-area {
+            background-color: #262626;
+            border-top: 1px solid #3a3a3a;
+        }
+        .app-container.dark .input-area input {
+            background-color: #333;
+            color: #eee;
+            border-color: #444;
+        }
+        .app-container.dark .input-area input::placeholder {
+            color: #888;
+        }
+        .app-container.dark .message-bubble.user {
+            background-color: #2b4b6f;
+            color: white;
+        }
+        .app-container.dark .message-bubble.assistant {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+            border: 1px solid #3f3f3f;
+        }
+        .app-container.dark .dropdown-menu {
+            background-color: #2e2e2e;
+            border: 1px solid #444;
+        }
+        .app-container.dark .dropdown-menu button {
+            color: #ddd;
+        }
+        .app-container.dark .dropdown-menu button:hover {
+            background-color: #3d3d3d;
+        }
+        .app-container.dark .settings-panel {
+            background-color: #242424;
+            border-left: 1px solid #3a3a3a;
+        }
+        .app-container.dark .settings-panel label {
+            color: #ccc;
+        }
+        .app-container.dark .settings-panel textarea,
+        .app-container.dark .settings-panel input {
+            background-color: #333;
+            color: #eee;
+            border-color: #555;
+        }
+        .app-container.dark .settings-panel .close-settings {
+            color: #ccc;
+        }
+        .app-container.dark .conversation-list {
+            background-color: #252525;
+            border-right: 1px solid #3a3a3a;
+        }
+        .app-container.dark .conversation-item {
+            color: #ddd;
+        }
+        .app-container.dark .conversation-item:hover {
+            background-color: #333;
+        }
+        .app-container.dark .conversation-item.active {
+            background-color: #3a4a5a;
+        }
+        .app-container.dark .icon-settings-row input {
+            background-color: #333;
+            color: #eee;
+            border-color: #555;
+        }
+        .app-container.dark .memory-indicator {
+            background-color: #2a3a4a;
+            border-color: #3a4a5a;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background-color: #f8f8f8;
+            border-bottom: 1px solid #e5e5e5;
+            flex-shrink: 0;
+            min-height: 56px;
+            z-index: 10;
+        }
+        .chat-header .left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+        .chat-header .back-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #555;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 8px;
+        }
+        .chat-header .back-btn:hover {
+            background-color: rgba(0,0,0,0.05);
+        }
+        .chat-header .title {
+            font-weight: 500;
+            font-size: 17px;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .chat-header .right-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .chat-header .right-actions button {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #555;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+        .chat-header .right-actions button:hover {
+            background-color: rgba(0,0,0,0.05);
+        }
+        .app-container.dark .chat-header .right-actions button {
+            color: #bbb;
+        }
+        .app-container.dark .chat-header .right-actions button:hover {
+            background-color: #333;
+        }
+
+        .conversation-list {
+            position: absolute;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background-color: #f7f7f7;
+            z-index: 40;
+            padding: 56px 12px 20px;
+            overflow-y: auto;
+            transition: left 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+            border-right: 1px solid #e0e0e0;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.04);
+        }
+        .conversation-list.open {
+            left: 0;
+        }
+        .conversation-list .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .conversation-list .list-header span {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .conversation-list .list-header button {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #2b6b9e;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+        .conversation-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 15px;
+            color: #222;
+            margin-bottom: 2px;
+            transition: 0.1s;
+        }
+        .conversation-item:hover {
+            background-color: #eaeaea;
+        }
+        .conversation-item.active {
+            background-color: #d9e8fa;
+            font-weight: 500;
+        }
+        .conversation-item .name {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .conversation-item .del-btn {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .conversation-item .del-btn:hover {
+            color: #c0392b;
+            background-color: rgba(192, 57, 43, 0.08);
+        }
+        .conversation-item .rename-btn {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .conversation-item .rename-btn:hover {
+            color: #2b6b9e;
+        }
+        .conversation-item .actions {
+            display: flex;
+            gap: 2px;
+        }
+
+        .message-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 14px;
+            background-color: #fafafa;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+        .message-bubble {
+            max-width: 84%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.5;
+            word-break: break-word;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+            animation: fadeIn 0.2s ease;
+        }
+        .message-bubble.user {
+            align-self: flex-end;
+            background-color: #d9e8fa;
+            color: #1f2a3a;
+            border-bottom-right-radius: 4px;
+        }
+        .message-bubble.assistant {
+            align-self: flex-start;
+            background-color: #ffffff;
+            color: #1e1e1e;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #eaeaea;
+        }
+        .message-bubble .msg-time {
+            font-size: 10px;
+            opacity: 0.5;
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        .undo-btn-wrapper {
+            display: flex;
+            justify-content: center;
+            padding: 4px 0 2px;
+            flex-shrink: 0;
+            background-color: inherit;
+        }
+        .undo-btn {
+            background: none;
+            border: 1px solid #ddd;
+            background-color: #f4f4f4;
+            padding: 5px 18px;
+            border-radius: 30px;
+            font-size: 12px;
+            color: #333;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .undo-btn:hover {
+            background-color: #eaeaea;
+            border-color: #bbb;
+        }
+        .app-container.dark .undo-btn {
+            background-color: #2e2e2e;
+            border-color: #4a4a4a;
+            color: #ccc;
+        }
+        .app-container.dark .undo-btn:hover {
+            background-color: #3a3a3a;
+        }
+
+        .input-area {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            background-color: #f8f8f8;
+            border-top: 1px solid #e5e5e5;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 30px;
+            border: 1px solid #d0d0d0;
+            background-color: white;
+            font-size: 15px;
+            outline: none;
+            transition: border 0.1s;
+            min-height: 42px;
+        }
+        .input-area input:focus {
+            border-color: #7b9bcb;
+        }
+        .input-area .send-btn {
+            background-color: #2b6b9e;
+            color: white;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 30px;
+            font-size: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.15s;
+            flex-shrink: 0;
+        }
+        .input-area .send-btn:hover {
+            background-color: #1f5780;
+        }
+        .app-container.dark .input-area .send-btn {
+            background-color: #3b6b9e;
+        }
+        .app-container.dark .input-area .send-btn:hover {
+            background-color: #2f5a85;
+        }
+
+        .settings-panel {
+            position: absolute;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            z-index: 50;
+            padding: 20px 18px;
+            overflow-y: auto;
+            transition: right 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+            box-shadow: -8px 0 30px rgba(0,0,0,0.04);
+            border-left: 1px solid #eaeaea;
+        }
+        .settings-panel.open {
+            right: 0;
+        }
+        .settings-panel .close-settings {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            float: right;
+            color: #333;
+            padding: 0 6px;
+        }
+        .settings-panel h2 {
+            font-size: 19px;
+            font-weight: 500;
+            margin: 6px 0 16px;
+        }
+        .settings-panel label {
+            display: block;
+            margin: 14px 0 4px;
+            font-weight: 500;
+            font-size: 14px;
+            color: #333;
+        }
+        .settings-panel .api-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings-panel .api-row input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #d0d0d0;
+            border-radius: 12px;
+            font-size: 14px;
+            background-color: #fafafa;
+            outline: none;
+        }
+        .settings-panel .api-row input:focus {
+            border-color: #7b9bcb;
+        }
+        .settings-panel .api-row .toggle-vis {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 8px;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+        .settings-panel .api-row .toggle-vis:hover {
+            background-color: rgba(0,0,0,0.04);
+        }
+        .settings-panel textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d0d0d0;
+            border-radius: 12px;
+            font-size: 14px;
+            background-color: #fafafa;
+            resize: vertical;
+            min-height: 60px;
+        }
+        .settings-panel .helper {
+            font-size: 12px;
+            opacity: 0.5;
+            margin-top: 3px;
+        }
+        .settings-panel .action-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .settings-panel .action-row button {
+            flex: 1;
+            padding: 10px 0;
+            border-radius: 30px;
+            border: 1px solid #d0d0d0;
+            background: #f4f4f4;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.1s;
+            min-width: 70px;
+            color: #222;
+            font-size: 14px;
+        }
+        .settings-panel .action-row button:hover {
+            background: #e8e8e8;
+        }
+        .settings-panel .action-row .primary-btn {
+            background: #2b6b9e;
+            border-color: #2b6b9e;
+            color: white;
+        }
+        .settings-panel .action-row .primary-btn:hover {
+            background: #1f5780;
+        }
+        .app-container.dark .settings-panel .action-row button {
+            background: #2e2e2e;
+            border-color: #4a4a4a;
+            color: #ddd;
+        }
+        .app-container.dark .settings-panel .action-row .primary-btn {
+            background: #3b6b9e;
+            border-color: #3b6b9e;
+            color: white;
+        }
+
+        /* 记忆功能样式 */
+        .memory-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #2b6b9e;
+            background-color: #e8f0f8;
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid #d0e0f0;
+            cursor: default;
+            margin-top: 8px;
+        }
+        .memory-indicator i {
+            font-size: 14px;
+        }
+        .app-container.dark .memory-indicator {
+            background-color: #1a2a3a;
+            color: #8ab4d8;
+            border-color: #2a4a6a;
+        }
+        .memory-info {
+            background-color: #f5f9ff;
+            border: 1px solid #d0e0f0;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 8px;
+            font-size: 13px;
+            color: #444;
+            line-height: 1.6;
+        }
+        .app-container.dark .memory-info {
+            background-color: #1a2a3a;
+            border-color: #2a4a6a;
+            color: #bbb;
+        }
+        .memory-info .label {
+            font-weight: 600;
+            color: #2b6b9e;
+        }
+        .app-container.dark .memory-info .label {
+            color: #8ab4d8;
+        }
+
+        .icon-settings-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .icon-settings-row input[type="text"] {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #d0d0d0;
+            border-radius: 12px;
+            font-size: 14px;
+            background-color: #fafafa;
+            outline: none;
+        }
+        .icon-settings-row input[type="text"]:focus {
+            border-color: #7b9bcb;
+        }
+        .icon-preview {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background-color: #2b6b9e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            flex-shrink: 0;
+            border: 1px solid #d0d0d0;
+        }
+        .icon-emoji-input {
+            font-size: 24px;
+            padding: 4px 8px;
+            border: 1px solid #d0d0d0;
+            border-radius: 8px;
+            width: 56px;
+            text-align: center;
+            background-color: #fafafa;
+            outline: none;
+        }
+        .icon-emoji-input:focus {
+            border-color: #7b9bcb;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 56px;
+            right: 8px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.10);
+            border: 1px solid #e0e0e0;
+            padding: 6px 0;
+            z-index: 60;
+            min-width: 150px;
+            display: none;
+            flex-direction: column;
+        }
+        .dropdown-menu.open {
+            display: flex;
+        }
+        .dropdown-menu button {
+            background: none;
+            border: none;
+            padding: 10px 18px;
+            text-align: left;
+            font-size: 14px;
+            color: #222;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            transition: 0.05s;
+        }
+        .dropdown-menu button:hover {
+            background-color: #f0f0f0;
+        }
+        .dropdown-menu .divider {
+            height: 1px;
+            background: #e8e8e8;
+            margin: 4px 12px;
+        }
+
+        @keyframes fadeIn {
+            0% { opacity: 0.6; transform: translateY(3px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-area::-webkit-scrollbar {
+            width: 3px;
+        }
+        .message-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .message-area::-webkit-scrollbar-thumb {
+            background: #c0c0c0;
+            border-radius: 12px;
+        }
+
+        @media (max-width: 500px) {
+            .app-container {
+                border-radius: 16px;
+                max-height: 100vh;
+                height: 100vh;
+            }
+            .chat-header {
+                padding: 10px 12px;
+                min-height: 50px;
+            }
+            .chat-header .title {
+                font-size: 16px;
+            }
+            .message-area {
+                padding: 12px 10px;
+            }
+            .input-area {
+                padding: 8px 12px;
+            }
+            .settings-panel {
+                padding: 16px 14px;
+            }
+            .conversation-list {
+                width: 260px;
+                left: -260px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="app">
+    <div class="chat-header">
+        <div class="left">
+            <button class="back-btn" id="menuToggle"><i class="fas fa-bars"></i></button>
+            <span class="title" id="chatTitle">对话</span>
+        </div>
+        <div class="right-actions">
+            <button id="themeToggle"><i class="fas fa-moon"></i></button>
+            <button id="settingsToggle"><i class="fas fa-cog"></i></button>
+        </div>
+    </div>
+
+    <div class="conversation-list" id="conversationList">
+        <div class="list-header">
+            <span>对话</span>
+            <button id="newConversationBtn"><i class="fas fa-plus"></i></button>
+        </div>
+        <div id="conversationItems"></div>
+    </div>
+
+    <div class="dropdown-menu" id="dropdownMenu">
+        <button id="menuRegenerate"><i class="fas fa-rotate-right"></i> 重新生成</button>
+        <button id="menuRestart"><i class="fas fa-power-off"></i> 重启对话</button>
+        <div class="divider"></div>
+        <button id="menuOpenSettings"><i class="fas fa-sliders-h"></i> 高级设置</button>
+    </div>
+
+    <div class="message-area" id="messageArea"></div>
+
+    <div class="undo-btn-wrapper">
+        <button class="undo-btn" id="undoBtn"><i class="fas fa-undo-alt"></i> 撤回</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="messageInput" placeholder="输入消息..." />
+        <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+        <button class="close-settings" id="closeSettings"><i class="fas fa-times"></i></button>
+        <h2>设置</h2>
+        
+        <label>📱 桌面图标设置</label>
+        <div class="icon-settings-row">
+            <div class="icon-preview" id="iconPreview">🤖</div>
+            <input type="text" class="icon-emoji-input" id="iconEmojiInput" value="🤖" maxlength="2" placeholder="图标">
+            <input type="text" id="appNameInput" placeholder="应用名称" value="AI智能体" style="flex:1;padding:10px 12px;border:1px solid #d0d0d0;border-radius:12px;font-size:14px;background-color:#fafafa;outline:none;">
+        </div>
+        <div class="helper">修改图标和名称后，重新添加到主屏幕即可生效</div>
+        
+        <label>🧠 全局记忆 (AI会记住这些信息)</label>
+        <textarea id="globalMemory" placeholder="例如：我叫小明，今年25岁，是一名程序员。我喜欢简洁的回答风格。我的兴趣爱好是阅读和编程。"></textarea>
+        <div class="helper">这些信息会在所有对话中生效，AI会记住您的个人信息和偏好</div>
+        <div class="memory-info">
+            <span class="label">📌 当前记忆内容预览</span><br>
+            <span id="memoryPreview" style="color:#666;font-size:13px;">尚未设置</span>
+        </div>
+        <div class="memory-indicator" id="memoryIndicator">
+            <i class="fas fa-brain"></i> 全局记忆已启用
+        </div>
+
+        <label>API Key (DeepSeek)</label>
+        <div class="api-row">
+            <input type="password" id="apiKeyInput" placeholder="sk-..." />
+            <button class="toggle-vis" id="toggleApiVis"><i class="fas fa-eye"></i></button>
+        </div>
+        
+        <label>底层提示词 (系统)</label>
+        <textarea id="globalPrompt" placeholder="全局指令">你是一个有帮助的AI助手。</textarea>
+        
+        <label>表层提示词 (人设)</label>
+        <textarea id="personaPrompt" placeholder="人设">你叫小智，友善且乐于助人。</textarea>
+        
+        <label>用户提示 (User Prompt)</label>
+        <textarea id="userPrompt" placeholder="例如: 请用简洁的语言回答">请用友好、详细的语气回答。</textarea>
+        <div class="helper">用户提示会附加在每条用户消息前，用于定制交互风格。</div>
+        
+        <div class="action-row">
+            <button id="saveSettingsBtn" class="primary-btn">保存</button>
+            <button id="resetSettingsBtn">重置</button>
+            <button id="clearMemoryBtn" style="background:#f8e8e8;border-color:#e0b0b0;color:#c0392b;">清除记忆</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        "use strict";
+
+        const app = document.getElementById('app');
+        const themeToggle = document.getElementById('themeToggle');
+        const chatTitle = document.getElementById('chatTitle');
+        const messageArea = document.getElementById('messageArea');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const menuToggle = document.getElementById('menuToggle');
+        const conversationList = document.getElementById('conversationList');
+        const conversationItems = document.getElementById('conversationItems');
+        const newConversationBtn = document.getElementById('newConversationBtn');
+
+        const settingsToggle = document.getElementById('settingsToggle');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const closeSettings = document.getElementById('closeSettings');
+        const dropdownMenu = document.getElementById('dropdownMenu');
+
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const toggleApiVis = document.getElementById('toggleApiVis');
+        const globalPrompt = document.getElementById('globalPrompt');
+        const personaPrompt = document.getElementById('personaPrompt');
+        const userPrompt = document.getElementById('userPrompt');
+        const globalMemory = document.getElementById('globalMemory');
+        const memoryPreview = document.getElementById('memoryPreview');
+        const memoryIndicator = document.getElementById('memoryIndicator');
+        const clearMemoryBtn = document.getElementById('clearMemoryBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+
+        const menuRegenerate = document.getElementById('menuRegenerate');
+        const menuRestart = document.getElementById('menuRestart');
+        const menuOpenSettings = document.getElementById('menuOpenSettings');
+
+        const iconEmojiInput = document.getElementById('iconEmojiInput');
+        const appNameInput = document.getElementById('appNameInput');
+        const iconPreview = document.getElementById('iconPreview');
+
+        let conversations = [];
+        let currentConvId = null;
+        let nextId = 1;
+        let isDark = false;
+        let isSettingsOpen = false;
+        let isDropdownOpen = false;
+        let isListOpen = false;
+        let apiKey = '';
+        let globalSysPrompt = '你是一个有帮助的AI助手。';
+        let personaSysPrompt = '你叫小智，友善且乐于助人。';
+        let userSysPrompt = '请用友好、详细的语气回答。';
+        let globalMemoryText = '';
+        let messages = [];
+        let history = [[]];
+        let apiVisible = false;
+        let appIconEmoji = '🤖';
+        let appDisplayName = 'AI智能体';
+
+        function generateId() { return nextId++; }
+
+        function getCurrentConv() {
+            return conversations.find(c => c.id === currentConvId) || null;
+        }
+
+        function saveConversations() {
+            try {
+                localStorage.setItem('ai_conversations', JSON.stringify(conversations));
+                localStorage.setItem('ai_currentId', String(currentConvId));
+                localStorage.setItem('ai_nextId', String(nextId));
+            } catch(e) {}
+        }
+
+        function loadConversations() {
+            try {
+                const data = localStorage.getItem('ai_conversations');
+                if (data) {
+                    conversations = JSON.parse(data);
+                    if (!Array.isArray(conversations)) conversations = [];
+                }
+                const id = localStorage.getItem('ai_currentId');
+                if (id) currentConvId = Number(id);
+                const nid = localStorage.getItem('ai_nextId');
+                if (nid) nextId = Number(nid);
+            } catch(e) { conversations = []; }
+        }
+
+        function renderConversationList() {
+            conversationItems.innerHTML = '';
+            if (conversations.length === 0) {
+                const empty = document.createElement('div');
+                empty.style.cssText = 'text-align:center;color:#aaa;padding:30px 0;font-size:14px;';
+                empty.textContent = '暂无对话';
+                conversationItems.appendChild(empty);
+                return;
+            }
+            conversations.forEach(conv => {
+                const item = document.createElement('div');
+                item.className = `conversation-item${conv.id === currentConvId ? ' active' : ''}`;
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'name';
+                nameSpan.textContent = conv.name || '未命名对话';
+                const actions = document.createElement('div');
+                actions.className = 'actions';
+                const renameBtn = document.createElement('button');
+                renameBtn.className = 'rename-btn';
+                renameBtn.innerHTML = '<i class="fas fa-pen"></i>';
+                renameBtn.title = '重命名';
+                renameBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const newName = prompt('输入新名称:', conv.name);
+                    if (newName !== null && newName.trim() !== '') {
+                        conv.name = newName.trim();
+                        renderConversationList();
+                        updateTitle();
+                        saveConversations();
+                    }
+                });
+                const delBtn = document.createElement('button');
+                delBtn.className = 'del-btn';
+                delBtn.innerHTML = '<i class="fas fa-trash"></i>';
+                delBtn.title = '删除';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (confirm('删除此对话？')) {
+                        const idx = conversations.findIndex(c => c.id === conv.id);
+                        if (idx > -1) {
+                            conversations.splice(idx, 1);
+                            if (currentConvId === conv.id) {
+                                currentConvId = conversations.length > 0 ? conversations[0].id : null;
+                                if (currentConvId) switchConversation(currentConvId);
+                                else { 
+                                    messages = []; 
+                                    history = [[]]; 
+                                    renderMessages(); 
+                                    updateTitle();
+                                }
+                            }
+                            renderConversationList();
+                            updateTitle();
+                            saveConversations();
+                        }
+                    }
+                });
+                actions.appendChild(renameBtn);
+                actions.appendChild(delBtn);
+                item.appendChild(nameSpan);
+                item.appendChild(actions);
+                item.addEventListener('click', () => {
+                    if (conv.id !== currentConvId) {
+                        switchConversation(conv.id);
+                    }
+                    closeList();
+                });
+                conversationItems.appendChild(item);
+            });
+        }
+
+        function switchConversation(id) {
+            const conv = conversations.find(c => c.id === id);
+            if (!conv) return;
+            currentConvId = id;
+            messages = conv.messages ? JSON.parse(JSON.stringify(conv.messages)) : [];
+            history = conv.history ? JSON.parse(JSON.stringify(conv.history)) : [[]];
+            renderMessages();
+            updateTitle();
+            renderConversationList();
+            saveConversations();
+        }
+
+        function newConversation() {
+            const name = prompt('对话名称:', '新对话');
+            const convName = (name && name.trim()) ? name.trim() : '新对话';
+            const conv = {
+                id: generateId(),
+                name: convName,
+                messages: [],
+                history: [[]]
+            };
+            conversations.push(conv);
+            currentConvId = conv.id;
+            messages = [];
+            history = [[]];
+            renderMessages();
+            updateTitle();
+            renderConversationList();
+            saveConversations();
+            closeList();
+        }
+
+        function ensureConversation() {
+            if (conversations.length === 0) {
+                const conv = { id: generateId(), name: '对话', messages: [], history: [[]] };
+                conversations.push(conv);
+                currentConvId = conv.id;
+                messages = [];
+                history = [[]];
+                renderMessages();
+                updateTitle();
+                renderConversationList();
+                saveConversations();
+            } else if (!currentConvId || !conversations.find(c => c.id === currentConvId)) {
+                currentConvId = conversations[0].id;
+                const conv = conversations[0];
+                messages = conv.messages ? JSON.parse(JSON.stringify(conv.messages)) : [];
+                history = conv.history ? JSON.parse(JSON.stringify(conv.history)) : [[]];
+                renderMessages();
+                updateTitle();
+                renderConversationList();
+            }
+        }
+
+        function updateTitle() {
+            const conv = getCurrentConv();
+            chatTitle.textContent = conv ? conv.name : '对话';
+        }
+
+        function saveCurrentConv() {
+            const conv = getCurrentConv();
+            if (conv) {
+                conv.messages = JSON.parse(JSON.stringify(messages));
+                conv.history = JSON.parse(JSON.stringify(history));
+                saveConversations();
+            }
+        }
+
+        function autoSave() {
+            saveCurrentConv();
+            renderConversationList();
+            saveConversations();
+        }
+
+        function renderMessages() {
+            messageArea.innerHTML = '';
+            if (!messages || messages.length === 0) {
+                const emptyHint = document.createElement('div');
+                emptyHint.style.cssText = 'text-align:center;color:#aaa;padding:30px 0;font-size:14px;';
+                emptyHint.textContent = '开始对话';
+                messageArea.appendChild(emptyHint);
+                return;
+            }
+            messages.forEach((msg) => {
+                const bubble = document.createElement('div');
+                bubble.className = `message-bubble ${msg.role}`;
+                const time = new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+                bubble.innerHTML = `<div>${escapeHtml(msg.content)}</div><div class="msg-time">${time}</div>`;
+                messageArea.appendChild(bubble);
+            });
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            requestAnimationFrame(() => {
+                messageArea.scrollTop = messageArea.scrollHeight;
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addMessage(role, content) {
+            messages.push({ role, content });
+            history.push(JSON.parse(JSON.stringify(messages)));
+            renderMessages();
+            autoSave();
+        }
+
+        function undoMessage() {
+            if (history.length <= 1) return;
+            if (history.length >= 2) {
+                history.pop();
+                const previous = history[history.length - 1];
+                messages = JSON.parse(JSON.stringify(previous));
+                renderMessages();
+                autoSave();
+            } else {
+                messages = [];
+                history = [[]];
+                renderMessages();
+                autoSave();
+            }
+        }
+
+        function regenerate() {
+            if (!messages || messages.length === 0) return;
+            const last = messages[messages.length - 1];
+            if (last.role === 'assistant') {
+                messages.pop();
+                if (history.length > 0) history.pop();
+                renderMessages();
+                autoSave();
+                if (messages.length > 0 && messages[messages.length-1].role === 'user') {
+                    sendRequest();
+                }
+            } else {
+                sendRequest();
+            }
+        }
+
+        function restartChat() {
+            messages = [];
+            history = [[]];
+            renderMessages();
+            autoSave();
+        }
+
+        async function sendRequest() {
+            ensureConversation();
+            if (!messages || messages.length === 0) return;
+            const userMsg = messages.filter(m => m.role === 'user').pop();
+            if (!userMsg) return;
+
+            // 构建系统提示：全局记忆 + 底层提示 + 表层提示
+            let systemContent = '';
+            if (globalMemoryText && globalMemoryText.trim()) {
+                systemContent += `【关于用户的全局记忆】\n${globalMemoryText}\n\n`;
+            }
+            systemContent += `${globalSysPrompt}\n${personaSysPrompt}`;
+
+            const requestMessages = [
+                { role: 'system', content: systemContent }
+            ];
+            
+            for (let i = 0; i < messages.length; i++) {
+                const msg = messages[i];
+                if (msg.role === 'user') {
+                    const prefixedContent = userSysPrompt ? `${userSysPrompt}\n${msg.content}` : msg.content;
+                    requestMessages.push({ role: 'user', content: prefixedContent });
+                } else {
+                    requestMessages.push({ role: msg.role, content: msg.content });
+                }
+            }
+
+            if (messages[messages.length-1].role !== 'assistant') {
+                messages.push({ role: 'assistant', content: '...' });
+                renderMessages();
+                autoSave();
+            }
+
+            try {
+                const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'deepseek-chat',
+                        messages: requestMessages,
+                        temperature: 0.7,
+                    })
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`API error ${response.status}: ${errText}`);
+                }
+
+                const data = await response.json();
+                const reply = data.choices?.[0]?.message?.content || '（无回复）';
+
+                if (messages.length > 0 && messages[messages.length-1].role === 'assistant' && messages[messages.length-1].content === '...') {
+                    messages.pop();
+                }
+                addMessage('assistant', reply);
+            } catch (e) {
+                if (messages.length > 0 && messages[messages.length-1].role === 'assistant' && messages[messages.length-1].content === '...') {
+                    messages.pop();
+                }
+                addMessage('assistant', `[错误] ${e.message}`);
+            }
+        }
+
+        function handleSend() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            if (!apiKey) {
+                alert('请先设置 DeepSeek API Key');
+                return;
+            }
+            ensureConversation();
+            messageInput.value = '';
+            addMessage('user', text);
+            sendRequest();
+        }
+
+        function openSettings() {
+            settingsPanel.classList.add('open');
+            isSettingsOpen = true;
+            dropdownMenu.classList.remove('open');
+            isDropdownOpen = false;
+            apiKeyInput.value = apiKey;
+            globalPrompt.value = globalSysPrompt;
+            personaPrompt.value = personaSysPrompt;
+            userPrompt.value = userSysPrompt;
+            globalMemory.value = globalMemoryText;
+            updateMemoryPreview();
+            apiKeyInput.type = apiVisible ? 'text' : 'password';
+            toggleApiVis.innerHTML = apiVisible ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+            iconEmojiInput.value = appIconEmoji;
+            appNameInput.value = appDisplayName;
+            iconPreview.textContent = appIconEmoji;
+        }
+
+        function closeSettingsPanel() {
+            settingsPanel.classList.remove('open');
+            isSettingsOpen = false;
+        }
+
+        function updateMemoryPreview() {
+            const text = globalMemory.value.trim();
+            if (text) {
+                const preview = text.length > 100 ? text.substring(0, 100) + '...' : text;
+                memoryPreview.textContent = preview;
+                memoryPreview.style.color = '#2b6b9e';
+                memoryIndicator.style.display = 'inline-flex';
+            } else {
+                memoryPreview.textContent = '尚未设置任何记忆信息';
+                memoryPreview.style.color = '#999';
+                memoryIndicator.style.display = 'inline-flex';
+            }
+        }
+
+        function saveSettings() {
+            apiKey = apiKeyInput.value.trim();
+            globalSysPrompt = globalPrompt.value.trim() || '你是一个有帮助的AI助手。';
+            personaSysPrompt = personaPrompt.value.trim() || '你叫小智，友善且乐于助人。';
+            userSysPrompt = userPrompt.value.trim() || '';
+            globalMemoryText = globalMemory.value.trim() || '';
+            
+            localStorage.setItem('ai_globalMemory', globalMemoryText);
+            updateMemoryPreview();
+            
+            const newEmoji = iconEmojiInput.value.trim() || '🤖';
+            const newName = appNameInput.value.trim() || 'AI智能体';
+            appIconEmoji = newEmoji;
+            appDisplayName = newName;
+            iconPreview.textContent = newEmoji;
+            document.title = appDisplayName;
+            updateMetaTags(newEmoji, newName);
+            
+            closeSettingsPanel();
+        }
+
+        function updateMetaTags(emoji, name) {
+            let meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+            if (!meta) {
+                meta = document.createElement('meta');
+                meta.name = 'apple-mobile-web-app-title';
+                document.head.appendChild(meta);
+            }
+            meta.content = name;
+            
+            meta = document.querySelector('meta[name="application-name"]');
+            if (!meta) {
+                meta = document.createElement('meta');
+                meta.name = 'application-name';
+                document.head.appendChild(meta);
+            }
+            meta.content = name;
+            
+            const iconColor = '%232b6b9e';
+            const svgIcon = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='${iconColor}'/><text x='50' y='68' text-anchor='middle' font-size='60' fill='white'>${emoji}</text></svg>`;
+            const encodedIcon = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
+            
+            const links = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
+            links.forEach(link => {
+                link.href = encodedIcon;
+            });
+            
+            localStorage.setItem('ai_appIcon', emoji);
+            localStorage.setItem('ai_appName', name);
+        }
+
+        function resetSettings() {
+            apiKeyInput.value = '';
+            globalPrompt.value = '你是一个有帮助的AI助手。';
+            personaPrompt.value = '你叫小智，友善且乐于助人。';
+            userPrompt.value = '请用友好、详细的语气回答。';
+            globalMemory.value = '';
+            globalMemoryText = '';
+            localStorage.removeItem('ai_globalMemory');
+            updateMemoryPreview();
+            iconEmojiInput.value = '🤖';
+            appNameInput.value = 'AI智能体';
+            iconPreview.textContent = '🤖';
+            appIconEmoji = '🤖';
+            appDisplayName = 'AI智能体';
+            document.title = 'AI智能体';
+        }
+
+        function clearMemory() {
+            if (confirm('确定要清除所有全局记忆吗？')) {
+                globalMemory.value = '';
+                globalMemoryText = '';
+                localStorage.removeItem('ai_globalMemory');
+                updateMemoryPreview();
+            }
+        }
+
+        function openList() {
+            conversationList.classList.add('open');
+            isListOpen = true;
+        }
+
+        function closeList() {
+            conversationList.classList.remove('open');
+            isListOpen = false;
+        }
+
+        function toggleList() {
+            if (isListOpen) closeList();
+            else openList();
+        }
+
+        function toggleApiVisibility() {
+            apiVisible = !apiVisible;
+            apiKeyInput.type = apiVisible ? 'text' : 'password';
+            toggleApiVis.innerHTML = apiVisible ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+        }
+
+        iconEmojiInput.addEventListener('input', () => {
+            const val = iconEmojiInput.value.trim() || '🤖';
+            iconPreview.textContent = val;
+        });
+
+        globalMemory.addEventListener('input', updateMemoryPreview);
+
+        themeToggle.addEventListener('click', () => {
+            isDark = !isDark;
+            app.classList.toggle('dark', isDark);
+            themeToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+
+        menuToggle.addEventListener('click', toggleList);
+
+        settingsToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            isDropdownOpen = !isDropdownOpen;
+            dropdownMenu.classList.toggle('open', isDropdownOpen);
+            if (isSettingsOpen) closeSettingsPanel();
+            if (isListOpen) closeList();
+        });
+
+        document.addEventListener('click', () => {
+            if (isDropdownOpen) {
+                dropdownMenu.classList.remove('open');
+                isDropdownOpen = false;
+            }
+            if (isListOpen) {
+                closeList();
+            }
+        });
+
+        conversationList.addEventListener('click', (e) => e.stopPropagation());
+        dropdownMenu.addEventListener('click', (e) => e.stopPropagation());
+        settingsPanel.addEventListener('click', (e) => e.stopPropagation());
+
+        menuRegenerate.addEventListener('click', () => {
+            regenerate();
+            dropdownMenu.classList.remove('open');
+            isDropdownOpen = false;
+        });
+        menuRestart.addEventListener('click', () => {
+            restartChat();
+            dropdownMenu.classList.remove('open');
+            isDropdownOpen = false;
+        });
+        menuOpenSettings.addEventListener('click', () => {
+            openSettings();
+            dropdownMenu.classList.remove('open');
+            isDropdownOpen = false;
+        });
+
+        closeSettings.addEventListener('click', closeSettingsPanel);
+        saveSettingsBtn.addEventListener('click', saveSettings);
+        resetSettingsBtn.addEventListener('click', resetSettings);
+        clearMemoryBtn.addEventListener('click', clearMemory);
+
+        undoBtn.addEventListener('click', undoMessage);
+        sendBtn.addEventListener('click', handleSend);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSend();
+        });
+
+        newConversationBtn.addEventListener('click', newConversation);
+        toggleApiVis.addEventListener('click', toggleApiVisibility);
+
+        function init() {
+            try {
+                const savedIcon = localStorage.getItem('ai_appIcon');
+                const savedName = localStorage.getItem('ai_appName');
+                if (savedIcon) appIconEmoji = savedIcon;
+                if (savedName) appDisplayName = savedName;
+                document.title = appDisplayName;
+                iconPreview.textContent = appIconEmoji;
+                
+                const savedMemory = localStorage.getItem('ai_globalMemory');
+                if (savedMemory) {
+                    globalMemoryText = savedMemory;
+                    globalMemory.value = savedMemory;
+                }
+            } catch(e) {}
+            
+            loadConversations();
+            if (conversations.length === 0) {
+                const conv = { id: generateId(), name: '对话', messages: [], history: [[]] };
+                conversations.push(conv);
+                currentConvId = conv.id;
+            } else if (!currentConvId || !conversations.find(c => c.id === currentConvId)) {
+                currentConvId = conversations[0].id;
+            }
+            const conv = conversations.find(c => c.id === currentConvId);
+            if (conv) {
+                messages = conv.messages ? JSON.parse(JSON.stringify(conv.messages)) : [];
+                history = conv.history ? JSON.parse(JSON.stringify(conv.history)) : [[]];
+            } else {
+                messages = [];
+                history = [[]];
+            }
+            renderMessages();
+            updateTitle();
+            renderConversationList();
+            saveConversations();
+            app.classList.remove('dark');
+            themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+            apiVisible = false;
+            apiKeyInput.type = 'password';
+            toggleApiVis.innerHTML = '<i class="fas fa-eye"></i>';
+            updateMemoryPreview();
+            
+            const savedUserPrompt = localStorage.getItem('ai_userPrompt');
+            if (savedUserPrompt) userSysPrompt = savedUserPrompt;
+        }
+
+        function saveUserPromptToLocal() {
+            localStorage.setItem('ai_userPrompt', userSysPrompt);
+        }
+
+        const origSaveSettings = saveSettings;
+        saveSettings = function() {
+            origSaveSettings();
+            saveUserPromptToLocal();
+        };
+
+        init();
+        console.log('🧠 AI聊天已启动，全局记忆功能已开启');
+        console.log('💡 在设置中填写"全局记忆"让AI记住您的信息');
+    })();
+</script>
+</body>
+</html>
